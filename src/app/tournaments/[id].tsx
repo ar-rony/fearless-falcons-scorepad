@@ -1,18 +1,18 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
+import { MatchCard } from '@/components/match-card';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { ListSkeleton } from '@/components/ui/skeleton';
-import { MatchCard } from '@/components/match-card';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useAsyncData } from '@/hooks/use-async-data';
+import { useTheme } from '@/hooks/use-theme';
 import * as db from '@/services/database';
 import { describeError } from '@/services/database';
 import type { TeamRow, TournamentRow } from '@/types/db';
@@ -117,6 +117,10 @@ async function loadTournament(tournamentId: string): Promise<TournamentDetailDat
 export default function TournamentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
   const theme = useTheme();
   const [addVisible, setAddVisible] = useState(false);
   const { data, loading, error, refresh } = useAsyncData(() => loadTournament(id), [id]);
@@ -141,7 +145,7 @@ export default function TournamentDetailScreen() {
   return (
     <Screen>
       <View style={styles.headerRow}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={goBack} hitSlop={8}>
           <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
         <ThemedText type="subtitle" numberOfLines={1} style={styles.title}>

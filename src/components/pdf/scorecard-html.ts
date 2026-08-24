@@ -29,23 +29,23 @@ export interface ScorecardPdfInput {
 const CSS = `
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0A1628; margin: 0; }
-  .brandbar { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #1B3B6F; padding-bottom: 8px; margin-bottom: 12px; }
-  .brand { font-size: 20px; font-weight: 800; color: #1B3B6F; letter-spacing: .5px; }
-  .brand small { display:block; font-weight:600; color:#5B6572; letter-spacing:2px; font-size:9px; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #10231D; margin: 0; }
+  .brandbar { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #00563F; padding-bottom: 8px; margin-bottom: 12px; }
+  .brand { font-size: 20px; font-weight: 800; color: #00563F; letter-spacing: .5px; }
+  .brand small { display:block; font-weight:600; color:#52635B; letter-spacing:2px; font-size:9px; }
   .logo { max-height: 46px; }
   h2.matchtitle { font-size: 16px; margin: 6px 0 2px; }
-  .meta { color: #5B6572; font-size: 11px; margin-bottom: 10px; }
-  .result { background: #1B3B6F; color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 13px; margin: 10px 0; }
+  .meta { color: #52635B; font-size: 11px; margin-bottom: 10px; }
+  .result { background: #00563F; color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 13px; margin: 10px 0; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
   th, td { font-size: 11px; padding: 4px 6px; text-align: right; }
-  th { color: #5B6572; text-transform: uppercase; letter-spacing: .5px; font-size: 9px; border-bottom: 1px solid #D8E0EC; }
+  th { color: #52635B; text-transform: uppercase; letter-spacing: .5px; font-size: 9px; border-bottom: 1px solid #CFDDD0; }
   td.name, th.name { text-align: left; width: 34%; }
-  td.sub { color: #5B6572; font-size: 9px; text-align: left; }
-  tr.total td { border-top: 1.5px solid #1B3B6F; font-weight: 800; }
-  .inningshead { display:flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin: 12px 0 4px; color:#1B3B6F; }
-  .notes { color: #5B6572; font-size: 10px; line-height: 1.5; margin-top: 4px; }
-  .footer { margin-top: 18px; border-top: 1px solid #D8E0EC; padding-top: 6px; color: #93A0B5; font-size: 9px; display:flex; justify-content: space-between; }
+  td.sub { color: #52635B; font-size: 9px; text-align: left; }
+  tr.total td { border-top: 1.5px solid #00563F; font-weight: 800; }
+  .inningshead { display:flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin: 12px 0 4px; color:#00563F; }
+  .notes { color: #52635B; font-size: 10px; line-height: 1.5; margin-top: 4px; }
+  .footer { margin-top: 18px; border-top: 1px solid #CFDDD0; padding-top: 6px; color: #7D9185; font-size: 9px; display:flex; justify-content: space-between; }
 `;
 
 function escapeHtml(s: string): string {

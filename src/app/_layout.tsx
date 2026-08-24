@@ -1,14 +1,14 @@
-import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import * as SplashScreen from 'expo-splash-screen';
 import { Colors } from '@/constants/theme';
 import {
   ThemeModeProvider,
   useEffectiveScheme,
 } from '@/hooks/use-theme-mode';
 import { startSyncLoop } from '@/services/sync';
+import * as SplashScreen from 'expo-splash-screen';
 
 SplashScreen.preventAutoHideAsync();
 

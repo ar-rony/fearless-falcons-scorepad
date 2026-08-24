@@ -1,6 +1,6 @@
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -36,7 +36,7 @@ export function MatchCard({ match, index = 0 }: MatchCardProps) {
               {match.overs_limit} overs{match.venue ? ` · ${match.venue}` : ''}
             </ThemedText>
             <View style={[styles.badge, { backgroundColor: statusColor }]}>
-              <ThemedText style={styles.badgeText}>
+              <ThemedText style={[styles.badgeText, { color: theme.onPrimary }]}>
                 {match.status === 'live'
                   ? 'LIVE'
                   : match.status === 'completed'
@@ -100,7 +100,6 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   badgeText: {
-    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.6,

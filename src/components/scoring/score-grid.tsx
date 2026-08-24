@@ -69,7 +69,7 @@ export function ScoreGrid({ enabled, onRun, onExtra, onExtraLong, onWicket }: Pr
         <Pressable disabled={!enabled} onPress={onWicket} onLongPress={onWicket}>
           <Animated.View entering={FadeInDown.duration(180)}>
             <ThemedView lightColor={theme.danger} darkColor={theme.danger} style={[styles.wicketButton, !enabled && styles.disabled]}>
-              <ThemedText type="smallBold" style={{ color: '#FFFFFF' }}>
+              <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
                 WICKET
               </ThemedText>
             </ThemedView>

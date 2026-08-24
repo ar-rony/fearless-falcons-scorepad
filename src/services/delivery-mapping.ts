@@ -16,12 +16,13 @@ export function recordFromRow(row: DeliveryRow): DeliveryRecord {
     extraType: row.extra_type ?? undefined,
     extraRuns: row.extra_runs,
     totalRuns: row.total_runs,
-    ...(row.is_wicket && row.wicket_type
+    ...(row.wicket_type
       ? {
           wicket: {
             type: row.wicket_type,
             dismissedPlayerId: row.dismissed_player_id ?? '',
             fielderId: row.fielder_id ?? undefined,
+            runOutRuns: row.run_out_runs ?? undefined,
           },
         }
       : {}),
@@ -61,6 +62,7 @@ export function rowFromRecord(
     wicket_type: record.wicket?.type ?? null,
     dismissed_player_id: record.wicket?.dismissedPlayerId ?? null,
     fielder_id: record.wicket?.fielderId ?? null,
+    run_out_runs: record.wicket?.runOutRuns ?? null,
     created_at: new Date().toISOString(),
   };
 }

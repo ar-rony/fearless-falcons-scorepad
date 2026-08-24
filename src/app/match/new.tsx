@@ -1,7 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
 import { PlayerFormSheet } from '@/components/forms/player-form-sheet';
 import { TeamFormSheet } from '@/components/forms/team-form-sheet';
@@ -11,8 +11,8 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import * as db from '@/services/database';
 import { describeError } from '@/services/database';
-import type { PlayerRow, TeamRow } from '@/types/db';
 import { MATCH_FORMATS } from '@/types/cricket';
+import type { PlayerRow, TeamRow } from '@/types/db';
 
 type Step = 'teams' | 'format' | 'xi' | 'toss';
 
@@ -95,7 +95,8 @@ export default function NewMatchScreen() {
     if (step === 'format') setStep('teams');
     else if (step === 'xi') setStep('format');
     else if (step === 'toss') setStep('xi');
-    else router.back();
+    else if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   const startMatch = async () => {
@@ -198,7 +199,7 @@ export default function NewMatchScreen() {
                     styles.stepDot,
                     { backgroundColor: done || active ? theme.primary : theme.border },
                   ]}>
-                  <ThemedText style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>
+                  <ThemedText style={{ color: theme.onPrimary, fontSize: 10, fontWeight: '700' }}>
                     {i + 1}
                   </ThemedText>
                 </View>
@@ -410,7 +411,7 @@ function SidePicker({
                   style={[styles.teamChip, active && { backgroundColor: theme.primary }]}>
                   <ThemedText
                     type="small"
-                    style={{ color: active ? '#FFFFFF' : theme.text, fontWeight: '600' }}
+                    style={{ color: active ? theme.onPrimary : theme.text, fontWeight: '600' }}
                     numberOfLines={1}>
                     {t.name}
                   </ThemedText>
@@ -447,7 +448,7 @@ function Choice({
         ]}>
         <ThemedText
           type={small ? 'small' : 'smallBold'}
-          style={{ color: active ? '#FFFFFF' : theme.text }}>
+          style={{ color: active ? theme.onPrimary : theme.text }}>
           {children}
         </ThemedText>
       </ThemedView>

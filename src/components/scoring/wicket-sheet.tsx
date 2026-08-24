@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { WICKET_LABELS, isRetirement, type WicketInfo, type WicketType } from '@/types/cricket';
@@ -113,7 +113,7 @@ export function WicketSheet({
                       style={[styles.playerChip, active && dismissedId === id && { backgroundColor: theme.primary }]}>
                       <ThemedText
                         style={
-                          active && dismissedId === id ? { color: '#FFFFFF' } : undefined
+                          active && dismissedId === id ? { color: theme.onPrimary } : undefined
                         }>
                         {resolveName(id)}
                       </ThemedText>
@@ -152,7 +152,7 @@ export function WicketSheet({
 
         <Pressable onPress={confirm} disabled={!canConfirm}>
           <ThemedView lightColor={theme.danger} darkColor={theme.danger} style={[styles.confirmButton, !canConfirm && styles.disabled]}>
-            <ThemedText style={{ color: '#FFFFFF', fontWeight: '700' }}>
+            <ThemedText style={{ color: theme.onPrimary, fontWeight: '700' }}>
               Confirm wicket
             </ThemedText>
           </ThemedView>

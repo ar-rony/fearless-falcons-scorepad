@@ -7,31 +7,32 @@
  * replay from the personnel recorded on each delivery (see scoring.replay),
  * so the delivery log alone reproduces the exact match state everywhere.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  applyDelivery,
-  completeInnings,
-  computeMatchResult,
-  createInnings,
-  isInningsOversComplete,
-  replayInnings,
-  setBowler,
-  setNewBatter,
+    applyDelivery,
+    completeInnings,
+    computeMatchResult,
+    createInnings,
+    isInningsOversComplete,
+    replayInnings,
+    setBowler,
+    setNewBatter,
+    swapStrike as swapStrikeEngine,
 } from '../engine/scoring';
+import type { MatchSummary } from '../services/database';
+import * as db from '../services/database';
+import { recordFromRow, rowFromRecord } from '../services/delivery-mapping';
+import { StorageKeys, getJson, newId, setJson } from '../services/local-store';
+import { enqueueOp, subscribeToMatch, type ConnectionStatus } from '../services/sync';
 import type {
-  DeliveryInput,
-  DeliveryRecord,
-  InningsState,
-  MatchResult,
+    DeliveryInput,
+    DeliveryRecord,
+    InningsState,
+    MatchResult,
 } from '../types/cricket';
 import type { InningsRow, MatchRow, PlayerRow } from '../types/db';
-import * as db from '../services/database';
-import type { MatchSummary } from '../services/database';
-import { enqueueOp, subscribeToMatch, type ConnectionStatus } from '../services/sync';
-import { rowFromRecord, recordFromRow } from '../services/delivery-mapping';
-import { StorageKeys, getJson, newId, setJson } from '../services/local-store';
 
 export interface LiveMatchController {
   loading: boolean;
@@ -54,6 +55,11 @@ export interface LiveMatchController {
   chooseNewBatter: (playerId: string) => void;
   chooseBowler: (playerId: string) => void;
   setPlayerOfMatch: (playerId: string) => Promise<void>;
+  swapStrike: () => void;
+  stopMatch: (reason: string) => Promise<void>;
+  cancelMatch: () => Promise<void>;
+  archiveMatch: () => Promise<void>;
+  deleteMatch: () => Promise<void>;
 }
 
 function battingFirstOf(match: MatchSummary): string {
@@ -405,6 +411,13 @@ export function useLiveMatch(matchId: string, scorer: boolean): LiveMatchControl
     [current, scorer],
   );
 
+  const swapStrike = useCallback(() => {
+    if (!scorer || !current?.strikerId || !current.nonStrikerId) return;
+    setInnings((prev) =>
+      prev.map((i) => (i.number === current.number ? swapStrikeEngine(i) : i)),
+    );
+  }, [current, scorer]);
+
   const setPlayerOfMatch = useCallback(
     async (playerId: string) => {
       if (!match) return;
@@ -413,6 +426,37 @@ export function useLiveMatch(matchId: string, scorer: boolean): LiveMatchControl
     },
     [match],
   );
+
+  const setMatchLifecycle = useCallback(
+    async (status: MatchRow['status'], resultText: string) => {
+      if (!match) return;
+      const patch: Partial<MatchRow> = {
+        status,
+        result_type: 'no_result',
+        result_text: resultText,
+        completed_at: new Date().toISOString(),
+      };
+      await db.updateMatch(match.id, patch);
+      setMatch((prev) => (prev ? { ...prev, ...patch } : prev));
+    },
+    [match],
+  );
+
+  const stopMatch = useCallback(
+    (reason: string) => setMatchLifecycle('no_result', `Match abandoned: ${reason.trim()}`),
+    [setMatchLifecycle],
+  );
+  const cancelMatch = useCallback(
+    () => setMatchLifecycle('no_result', 'Match cancelled'),
+    [setMatchLifecycle],
+  );
+  const archiveMatch = useCallback(
+    () => setMatchLifecycle('no_result', 'Archived'),
+    [setMatchLifecycle],
+  );
+  const deleteMatch = useCallback(async () => {
+    if (match) await db.deleteMatch(match.id);
+  }, [match]);
 
   return {
     loading,
@@ -431,7 +475,12 @@ export function useLiveMatch(matchId: string, scorer: boolean): LiveMatchControl
     undo,
     chooseNewBatter,
     chooseBowler,
+    swapStrike,
     setPlayerOfMatch,
+    stopMatch,
+    cancelMatch,
+    archiveMatch,
+    deleteMatch,
   };
 }
 

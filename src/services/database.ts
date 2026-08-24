@@ -5,24 +5,28 @@
  */
 import { supabase } from '../../lib/supabase';
 
-import type {
-  BadgeRow,
-  DeliveryRow,
-  InningsRow,
-  MatchPlayerRow,
-  MatchRow,
-  PlayerBadgeRow,
-  PlayerRow,
-  TeamPlayerRow,
-  TeamRow,
-  TournamentRow,
-} from '../types/db';
 import type { TossDecision } from '../types/cricket';
+import type {
+    BadgeRow,
+    DeliveryRow,
+    InningsRow,
+    MatchPlayerRow,
+    MatchRow,
+    PlayerBadgeRow,
+    PlayerRow,
+    TeamPlayerRow,
+    TeamRow,
+    TournamentRow,
+} from '../types/db';
 
 /** Friendly message for any failure; raw DB errors never reach users. */
 export function describeError(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'message' in error) {
-    const message = String((error as { message: unknown }).message);
+    const typedError = error as { message: unknown; code?: unknown };
+    const message = String(typedError.message);
+    if (typedError.code === 'PGRST205' || /Could not find the table/i.test(message)) {
+      return 'Database setup is incomplete. Run the migration in supabase/migrations/0001_initial_schema.sql, then reload the app.';
+    }
     if (/fetch|network|Failed to fetch/i.test(message)) {
       return 'You appear to be offline. Changes are saved on this device.';
     }
@@ -53,6 +57,42 @@ export async function createTeam(input: { name: string; short_name?: string }): 
     .single();
   if (error) throw error;
   return data;
+}
+
+export async function updateTeam(id: string, input: { name: string; short_name?: string }): Promise<TeamRow> {
+  const { data, error } = await supabase
+    .from('teams')
+    .update({ name: input.name.trim(), short_name: input.short_name?.trim() || null })
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+/** Delete a team and team-owned records without deleting player rows. */
+export async function deleteTeam(id: string): Promise<void> {
+  const { data: matches, error: matchesError } = await supabase
+    .from('matches')
+    .select('id')
+    .or(`team_a_id.eq.${id},team_b_id.eq.${id}`);
+  if (matchesError) throw matchesError;
+
+  const matchIds = (matches ?? []).map((match) => match.id);
+  if (matchIds.length > 0) {
+    const { error } = await supabase.from('matches').delete().in('id', matchIds);
+    if (error) throw error;
+  }
+
+  const { error: membershipsError } = await supabase.from('team_players').delete().eq('team_id', id);
+  if (membershipsError) throw membershipsError;
+  const { error: tournamentTeamsError } = await supabase
+    .from('tournament_teams')
+    .delete()
+    .eq('team_id', id);
+  if (tournamentTeamsError) throw tournamentTeamsError;
+  const { error: teamError } = await supabase.from('teams').delete().eq('id', id);
+  if (teamError) throw teamError;
 }
 
 export async function listTeamPlayers(teamId: string): Promise<PlayerRow[]> {
@@ -239,6 +279,11 @@ export async function getPlayingXI(matchId: string): Promise<(MatchPlayerRow & {
 
 export async function updateMatch(id: string, patch: Partial<MatchRow>): Promise<void> {
   const { error } = await supabase.from('matches').update(patch).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteMatch(id: string): Promise<void> {
+  const { error } = await supabase.from('matches').delete().eq('id', id);
   if (error) throw error;
 }
 

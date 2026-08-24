@@ -1,26 +1,26 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { EmptyState } from '@/components/ui/empty-state';
-import { Screen } from '@/components/ui/screen';
-import { ListSkeleton } from '@/components/ui/skeleton';
 import { MatchCard } from '@/components/match-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Screen } from '@/components/ui/screen';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { Radius } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useAsyncData } from '@/hooks/use-async-data';
+import { useTheme } from '@/hooks/use-theme';
 import * as db from '@/services/database';
 import { describeError } from '@/services/database';
 
-const FILTERS = ['live', 'upcoming', 'completed'] as const;
+const FILTERS = ['live', 'upcoming', 'completed', 'archive'] as const;
 type Filter = (typeof FILTERS)[number];
 
 export default function MatchesScreen() {
   const [filter, setFilter] = useState<Filter>('live');
   const theme = useTheme();
   const { data, loading, error, refresh } = useAsyncData(
-    () => db.listMatches({ statuses: [...FILTERS], limit: 100 }),
+    () => db.listMatches({ statuses: ['live', 'upcoming', 'completed', 'no_result'], limit: 100 }),
     [],
   );
 
@@ -31,6 +31,7 @@ export default function MatchesScreen() {
         if (b.status === 'live' && a.status !== 'live') return 1;
         return 0;
       });
+      if (filter === 'archive') return ordered.filter((m) => m.status === 'no_result');
       return filter === 'completed' || filter === 'live'
         ? ordered.filter((m) => m.status === filter)
         : ordered.filter((m) => m.status === 'upcoming');
@@ -55,8 +56,8 @@ export default function MatchesScreen() {
                 ]}>
                 <ThemedText
                   type="smallBold"
-                  style={{ color: active ? '#FFFFFF' : theme.textSecondary }}>
-                  {f.toUpperCase()}
+                  style={{ color: active ? theme.onPrimary : theme.textSecondary }}>
+                  {f === 'archive' ? 'ARCHIVE' : f.toUpperCase()}
                 </ThemedText>
               </ThemedView>
             </Pressable>
@@ -85,7 +86,31 @@ export default function MatchesScreen() {
           }
         />
       ) : (
-        matches.map((m, i) => <MatchCard key={m.id} match={m} index={i} />)
+        matches.map((m, i) => (
+          <View key={m.id}>
+            <MatchCard match={m} index={i} />
+            {filter === 'archive' ? (
+              <Pressable
+                onPress={() => {
+                  Alert.alert('Delete archived match?', 'This permanently deletes the match and its scorecard.', [
+                    { text: 'Keep match', style: 'cancel' },
+                    {
+                      text: 'Delete permanently',
+                      style: 'destructive',
+                      onPress: () => {
+                        void db.deleteMatch(m.id).then(refresh).catch(() => {
+                          Alert.alert('Delete failed', 'Could not delete this match. Please try again.');
+                        });
+                      },
+                    },
+                  ]);
+                }}
+                style={styles.deleteButton}>
+                <ThemedText type="smallBold" themeColor="danger">Delete permanently</ThemedText>
+              </Pressable>
+            ) : null}
+          </View>
+        ))
       )}
     </Screen>
   );
@@ -101,5 +126,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  deleteButton: {
+    alignSelf: 'flex-end',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
 });

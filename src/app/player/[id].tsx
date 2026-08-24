@@ -1,27 +1,27 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { EmptyState } from '@/components/ui/empty-state';
-import { Screen } from '@/components/ui/screen';
-import { ListSkeleton } from '@/components/ui/skeleton';
 import { MiniBars } from '@/components/mini-bars';
-import { SectionHeader } from '@/components/ui/section-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Screen } from '@/components/ui/screen';
+import { SectionHeader } from '@/components/ui/section-header';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { economy, strikeRate } from '@/engine/scoring';
 import { useAsyncData } from '@/hooks/use-async-data';
+import { useTheme } from '@/hooks/use-theme';
+import {
+    playerTrends,
+    processWindow,
+    type PlayerTrend,
+} from '@/services/career';
 import * as db from '@/services/database';
 import { describeError } from '@/services/database';
-import type { PlayerRow } from '@/types/db';
-import {
-  processWindow,
-  playerTrends,
-  type PlayerTrend,
-} from '@/services/career';
 import type { CareerStats } from '@/services/stats';
-import { economy, strikeRate } from '@/engine/scoring';
+import type { PlayerRow } from '@/types/db';
 
 interface ProfileData {
   player: PlayerRow;
@@ -79,6 +79,11 @@ function emptyCareer(playerId: string): CareerStats {
 export default function PlayerProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
   const theme = useTheme();
   const { data, loading, error, refresh } = useAsyncData(() => loadProfile(id), [id]);
 
@@ -109,7 +114,7 @@ export default function PlayerProfileScreen() {
   return (
     <Screen>
       <View style={styles.headerRow}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={goBack} hitSlop={8}>
           <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
       </View>

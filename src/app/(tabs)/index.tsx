@@ -1,28 +1,30 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter, type Href } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EmptyState } from '@/components/ui/empty-state';
-import { Screen } from '@/components/ui/screen';
-import { ListSkeleton } from '@/components/ui/skeleton';
-import { SectionHeader } from '@/components/ui/section-header';
 import { MatchCard } from '@/components/match-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Screen } from '@/components/ui/screen';
+import { SectionHeader } from '@/components/ui/section-header';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { Radius, Spacing } from '@/constants/theme';
+import { useAsyncData } from '@/hooks/use-async-data';
 import { useTheme } from '@/hooks/use-theme';
+import { processWindow, topBy } from '@/services/career';
 import * as db from '@/services/database';
 import { describeError } from '@/services/database';
-import { useAsyncData } from '@/hooks/use-async-data';
-import { processWindow, topBy } from '@/services/career';
 
 interface HomeData {
   liveMatches: db.MatchSummary[];
   recentMatches: db.MatchSummary[];
   topScorerId: string;
+  topScorerName: string;
   topScorerRuns: number;
   topBowlerId: string;
+  topBowlerName: string;
   topBowlerWickets: number;
   recentBadges: Awaited<ReturnType<typeof db.listRecentBadges>>;
 }
@@ -36,6 +38,10 @@ async function loadHome(): Promise<HomeData> {
   const { careers } = processWindow(window);
   const scorers = topBy(careers, 'runs', 1);
   const bowlers = topBy(careers, 'wickets', 1);
+  const leaderIds = [scorers[0]?.playerId, bowlers[0]?.playerId].filter(
+    (id): id is string => Boolean(id),
+  );
+  const playerNames = await db.listPlayerNames(leaderIds).catch(() => ({}));
   let badges: Awaited<ReturnType<typeof db.listRecentBadges>> = [];
   try {
     badges = await db.listRecentBadges(3);
@@ -46,8 +52,10 @@ async function loadHome(): Promise<HomeData> {
     liveMatches,
     recentMatches,
     topScorerId: scorers[0]?.playerId ?? '',
+    topScorerName: playerNames[scorers[0]?.playerId ?? ''] ?? '',
     topScorerRuns: scorers[0]?.value ?? 0,
     topBowlerId: bowlers[0]?.playerId ?? '',
+    topBowlerName: playerNames[bowlers[0]?.playerId ?? ''] ?? '',
     topBowlerWickets: bowlers[0]?.value ?? 0,
     recentBadges: badges,
   };
@@ -124,14 +132,14 @@ export default function HomeScreen() {
             <PerfCard
               icon="baseball-outline"
               title="Top run scorer"
-              value={data?.topScorerId ? playerName(data.topScorerId) : '—'}
+              value={data?.topScorerName || (data?.topScorerId ? playerName(data.topScorerId) : '—')}
               detail={`${data?.topScorerRuns ?? 0} runs`}
               onPress={() => data?.topScorerId && router.push(`/player/${data.topScorerId}`)}
             />
             <PerfCard
               icon="flame-outline"
               title="Top wicket taker"
-              value={data?.topBowlerId ? playerName(data.topBowlerId) : '—'}
+              value={data?.topBowlerName || (data?.topBowlerId ? playerName(data.topBowlerId) : '—')}
               detail={`${data?.topBowlerWickets ?? 0} wickets`}
               onPress={() => data?.topBowlerId && router.push(`/player/${data.topBowlerId}`)}
             />

@@ -10,19 +10,19 @@
  * Relative imports only: this module stays compilable standalone.
  */
 import {
-  BALLS_PER_OVER,
-  BatterStats,
-  BowlerStats,
-  DeliveryInput,
-  DeliveryRecord,
-  ExtraType,
-  InningsState,
-  isBowlerCreditedWicket,
-  isRetirement,
-  MatchResult,
-  MatchState,
-  MAX_WICKETS,
-  WicketInfo,
+    BALLS_PER_OVER,
+    BatterStats,
+    BowlerStats,
+    DeliveryInput,
+    DeliveryRecord,
+    ExtraType,
+    InningsState,
+    isBowlerCreditedWicket,
+    isRetirement,
+    MatchResult,
+    MatchState,
+    MAX_WICKETS,
+    WicketInfo,
 } from '../types/cricket';
 
 // ------------------------------------------------------------------ format --
@@ -128,6 +128,26 @@ export function setBowler(innings: InningsState, bowlerId: string): InningsState
 export function setNewBatter(innings: InningsState, batterId: string): InningsState {
   if (batterId === innings.nonStrikerId) throw new Error('Batter is already at the crease.');
   let next = ensureBatter(innings, batterId);
+
+  if (batterId === innings.strikerId && !innings.nonStrikerId) {
+    throw new Error('Select a different opening batter.');
+  }
+  if (!next.strikerId) {
+    return {
+      ...next,
+      strikerId: batterId,
+      awaitingNewBatter: true,
+      partnership: { batter1Id: batterId, batter2Id: '', runs: 0, balls: 0 },
+    };
+  }
+  if (!next.nonStrikerId) {
+    return {
+      ...next,
+      nonStrikerId: batterId,
+      awaitingNewBatter: false,
+      partnership: { batter1Id: next.strikerId, batter2Id: batterId, runs: 0, balls: 0 },
+    };
+  }
   next = {
     ...next,
     strikerId: batterId,
@@ -258,7 +278,7 @@ export function applyDelivery(
     bowlerId,
     runsOffBat: batterRuns,
     extraType,
-    extraRuns: additionalTeamRuns + runOutRuns,
+    extraRuns: additionalTeamRuns,
     totalRuns,
   };
   if (wicket) record.wicket = wicket;
@@ -373,7 +393,7 @@ function addExtras(innings: InningsState, type: ExtraType, amount: number): Inni
   }
 }
 
-function swapStrike(innings: InningsState): InningsState {
+export function swapStrike(innings: InningsState): InningsState {
   return { ...innings, strikerId: innings.nonStrikerId, nonStrikerId: innings.strikerId };
 }
 

@@ -113,7 +113,7 @@ create table if not exists public.innings (
 
 -- ------------------------------------------------------------ deliveries ----
 -- id is generated client-side so retries/offline queueing are idempotent.
--- sequence_no is strictly increasing within a match and enforces ordering.
+-- sequence_no is strictly increasing within an innings and enforces ordering.
 create table if not exists public.deliveries (
   id                  uuid primary key,
   match_id            uuid not null references public.matches(id) on delete cascade,
@@ -136,8 +136,9 @@ create table if not exists public.deliveries (
                          'hit_wicket','retired_hurt','retired_out','other')),
   dismissed_player_id uuid references public.players(id),
   fielder_id          uuid references public.players(id),
+  run_out_runs        int check (run_out_runs is null or run_out_runs >= 0),
   created_at          timestamptz not null default now(),
-  unique (match_id, sequence_no)
+  unique (match_id, innings_no, sequence_no)
 );
 create index if not exists idx_deliveries_innings on public.deliveries (innings_id, sequence_no);
 

@@ -29,7 +29,7 @@ export function BallTimeline({ balls }: { balls: DeliveryRecord[] }) {
               ]}>
               <ThemedText
                 type="smallBold"
-                style={isWicket ? { color: '#FFFFFF' } : undefined}>
+                style={isWicket ? { color: theme.onPrimary } : undefined}>
                 {label}
               </ThemedText>
             </ThemedView>

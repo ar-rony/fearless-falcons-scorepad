@@ -1,20 +1,21 @@
-import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
+import { TeamFormSheet } from '@/components/forms/team-form-sheet';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { ListSkeleton } from '@/components/ui/skeleton';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useAsyncData } from '@/hooks/use-async-data';
+import { useTheme } from '@/hooks/use-theme';
+import { processWindow } from '@/services/career';
 import * as db from '@/services/database';
 import { describeError } from '@/services/database';
-import { processWindow } from '@/services/career';
 import type { PlayerRow, TeamRow } from '@/types/db';
 
 interface TeamDetailData {
@@ -77,6 +78,7 @@ export default function TeamDetailScreen() {
   const router = useRouter();
   const theme = useTheme();
   const [addVisible, setAddVisible] = useState(false);
+  const [editVisible, setEditVisible] = useState(false);
   const { data, loading, error, refresh } = useAsyncData(() => loadTeam(id), [id]);
 
   const addPlayer = async (playerId: string) => {
@@ -96,6 +98,35 @@ export default function TeamDetailScreen() {
     } catch {
       // ignore
     }
+  };
+
+  const updateTeam = async (draft: { name: string; short_name: string }) => {
+    try {
+      const updated = await db.updateTeam(id, draft);
+      await refresh();
+      return updated;
+    } catch {
+      return null;
+    }
+  };
+
+  const confirmDelete = () => {
+    Alert.alert(
+      'Delete team?',
+      'This deletes the team, squad membership, tournaments links, and its matches. Players will not be deleted.',
+      [
+        { text: 'Keep team', style: 'cancel' },
+        {
+          text: 'Delete team',
+          style: 'destructive',
+          onPress: () => {
+            void db.deleteTeam(id).then(() => router.replace('/teams')).catch(() => {
+              Alert.alert('Delete failed', 'Could not delete this team. Please try again.');
+            });
+          },
+        },
+      ],
+    );
   };
 
   if (loading) {
@@ -139,6 +170,14 @@ export default function TeamDetailScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             {stats.played} matches · {stats.winPercent}% win rate
           </ThemedText>
+        </View>
+        <View style={styles.teamActions}>
+          <Pressable onPress={() => setEditVisible(true)} hitSlop={8} accessibilityLabel="Edit team">
+            <Ionicons name="create-outline" size={21} color={theme.primary} />
+          </Pressable>
+          <Pressable onPress={confirmDelete} hitSlop={8} accessibilityLabel="Delete team">
+            <Ionicons name="trash-outline" size={21} color={theme.danger} />
+          </Pressable>
         </View>
       </View>
 
@@ -200,6 +239,14 @@ export default function TeamDetailScreen() {
           }
         />
       </BottomSheet>
+
+      <TeamFormSheet
+        visible={editVisible}
+        onClose={() => setEditVisible(false)}
+        onSubmit={updateTeam}
+        initialTeam={team}
+        title="Edit team"
+      />
     </Screen>
   );
 }
@@ -207,8 +254,12 @@ export default function TeamDetailScreen() {
 function BackButton() {
   const router = useRouter();
   const theme = useTheme();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
   return (
-    <Pressable onPress={() => router.back()} style={styles.back} hitSlop={8}>
+    <Pressable onPress={goBack} style={styles.back} hitSlop={8}>
       <Ionicons name="arrow-back" size={22} color={theme.text} />
     </Pressable>
   );
@@ -245,6 +296,10 @@ const styles = StyleSheet.create({
   headerInfo: {
     flex: 1,
     gap: 2,
+  },
+  teamActions: {
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   teamName: {
     fontSize: 24,

@@ -1,35 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { BadgeUnlock } from '@/components/badge-unlock';
 import { ConnectionBadge } from '@/components/connection-badge';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Screen } from '@/components/ui/screen';
-import { ListSkeleton } from '@/components/ui/skeleton';
-import { BattersStrip } from '@/components/scoring/batters-strip';
+import { exportScorecardPdf } from '@/components/pdf/export-pdf';
+import { buildScorecardHtml } from '@/components/pdf/scorecard-html';
+import { ScorecardView } from '@/components/scorecard/scorecard-view';
 import { BallTimeline } from '@/components/scoring/ball-timeline';
+import { BattersStrip } from '@/components/scoring/batters-strip';
 import { BowlerStrip } from '@/components/scoring/bowler-strip';
 import { ExtrasSheet } from '@/components/scoring/extras-sheet';
 import { ScoreGrid, type ExtraAction, type RunValue } from '@/components/scoring/score-grid';
 import { ScoreHero } from '@/components/scoring/score-hero';
 import { SelectPlayerSheet } from '@/components/scoring/select-player-sheet';
 import { WicketSheet } from '@/components/scoring/wicket-sheet';
-import { ScorecardView } from '@/components/scorecard/scorecard-view';
-import { buildScorecardHtml } from '@/components/pdf/scorecard-html';
-import { exportScorecardPdf } from '@/components/pdf/export-pdf';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Screen } from '@/components/ui/screen';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { computeMatchResult } from '@/engine/scoring';
-import type { MatchResult } from '@/types/cricket';
-import type { ExtraType } from '@/types/cricket';
 import { useLiveMatch } from '@/hooks/use-live-match';
+import { useTheme } from '@/hooks/use-theme';
 import { evaluateBadgesForMatch } from '@/services/badges';
 import { describeError } from '@/services/database';
+import type { ExtraType, MatchResult } from '@/types/cricket';
 
 export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,13 +44,58 @@ export default function MatchScreen() {
   const [potmVisible, setPotmVisible] = useState(false);
   const [badgeAward, setBadgeAward] = useState<{ playerName: string; badgeName: string } | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [addBatterOpen, setAddBatterOpen] = useState(false);
+  const [abandonVisible, setAbandonVisible] = useState(false);
+  const [abandonReason, setAbandonReason] = useState('');
 
   const badgesDoneRef = useRef<string[]>([]);
+
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
 
   const resolveName = useCallback(
     (playerId: string) => match.players[playerId]?.name ?? 'Unknown',
     [match.players],
   );
+
+  const leaveAfter = async (action: () => Promise<void>) => {
+    setActionBusy(true);
+    try {
+      await action();
+      router.replace('/matches');
+    } catch {
+      Alert.alert('Action failed', 'Could not update this match. Please try again.');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const abandonMatch = () => {
+    const reason = abandonReason.trim();
+    if (!reason) {
+      Alert.alert('Reason required', 'Enter a reason before abandoning the match.');
+      return;
+    }
+    setAbandonVisible(false);
+    void leaveAfter(() => match.stopMatch(reason));
+  };
+
+  const confirmCancel = () => {
+    Alert.alert('Cancel match?', 'This will remove the match from upcoming matches.', [
+      { text: 'Keep match', style: 'cancel' },
+      { text: 'Cancel match', style: 'destructive', onPress: () => void leaveAfter(match.cancelMatch) },
+    ]);
+  };
+
+  const confirmDelete = () => {
+    Alert.alert('Archive match?', 'The match will move to the Archive section.', [
+      { text: 'Keep match', style: 'cancel' },
+      { text: 'Archive match', style: 'destructive', onPress: () => void leaveAfter(match.archiveMatch) },
+    ]);
+  };
 
   // Derived prompts: while the innings awaits personnel, the picker shows.
   const current = match.current;
@@ -170,7 +215,7 @@ export default function MatchScreen() {
   if (match.error && !match.match) {
     return (
       <Screen>
-        <EmptyState icon="⚠️" title="Match unavailable" message={describeError(match.error)} actionLabel="Go back" onAction={() => router.back()} />
+        <EmptyState icon="⚠️" title="Match unavailable" message={describeError(match.error)} actionLabel="Go back" onAction={goBack} />
       </Screen>
     );
   }
@@ -178,7 +223,7 @@ export default function MatchScreen() {
   if (!match.match) {
     return (
       <Screen>
-        <EmptyState icon="🔍" title="Match not found" message="This match may have been removed." actionLabel="Go back" onAction={() => router.back()} />
+        <EmptyState icon="🔍" title="Match not found" message="This match may have been removed." actionLabel="Go back" onAction={goBack} />
       </Screen>
     );
   }
@@ -194,7 +239,7 @@ export default function MatchScreen() {
     <Screen>
       {/* Header */}
       <View style={styles.headerRow}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={goBack} hitSlop={8}>
           <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
         <ThemedText type="smallBold" numberOfLines={1} style={styles.headerTitle}>
@@ -202,6 +247,33 @@ export default function MatchScreen() {
         </ThemedText>
         <ConnectionBadge status={match.connection} />
       </View>
+
+      {!actionBusy ? (
+        <View style={styles.actionsRow}>
+          {m.status === 'live' ? (
+            <Pressable onPress={() => setAbandonVisible(true)}>
+              <ThemedView type="backgroundSelected" style={styles.actionButton}>
+                <Ionicons name="stop-circle-outline" size={16} color={theme.danger} />
+                <ThemedText type="smallBold" themeColor="danger">Abandon match</ThemedText>
+              </ThemedView>
+            </Pressable>
+          ) : null}
+          {m.status === 'upcoming' ? (
+            <Pressable onPress={confirmCancel}>
+              <ThemedView type="backgroundSelected" style={styles.actionButton}>
+                <Ionicons name="close-circle-outline" size={16} color={theme.danger} />
+                <ThemedText type="smallBold" themeColor="danger">Cancel match</ThemedText>
+              </ThemedView>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={confirmDelete}>
+            <ThemedView type="backgroundSelected" style={styles.actionButton}>
+              <Ionicons name="trash-outline" size={16} color={theme.danger} />
+              <ThemedText type="smallBold" themeColor="danger">Archive</ThemedText>
+            </ThemedView>
+          </Pressable>
+        </View>
+      ) : null}
 
       {needsStartFirst || needsStartSecond ? (
         <View style={styles.centerBlock}>
@@ -226,7 +298,12 @@ export default function MatchScreen() {
           {/* LIVE SCORING */}
           <ScoreHero innings={current} oversLimit={match.oversLimit} />
 
-          <BattersStrip innings={current} resolveName={resolveName} />
+          <BattersStrip
+            innings={current}
+            resolveName={resolveName}
+            onSwapStrike={match.swapStrike}
+            onAddBatter={() => setAddBatterOpen(true)}
+          />
 
           <BowlerStrip
             bowlerId={current.bowlerId}
@@ -239,7 +316,7 @@ export default function MatchScreen() {
           <BallTimeline balls={[...current.timeline].slice(-9)} />
 
           <ScoreGrid
-            enabled={!current.awaitingNewBatter && !current.awaitingNewBowler}
+            enabled={!current.awaitingNewBatter && !current.awaitingNewBowler && !actionBusy}
             onRun={(r) => recordRun(r)}
             onExtra={(a) => recordQuickExtra(a)}
             onExtraLong={(a) => setExtrasKind(a)}
@@ -331,8 +408,8 @@ export default function MatchScreen() {
       {current?.awaitingNewBatter ? (
         <SelectPlayerSheet
           visible
-          title="Select new batter"
-          candidates={battingCandidates.filter((pid) => !unavailableBatters.includes(pid))}
+          title={current?.strikerId && !current.nonStrikerId ? 'Select opening batter' : 'Select new batter'}
+          candidates={battingCandidates.filter((pid) => !unavailableBatters.includes(pid) && pid !== current?.strikerId)}
           resolveName={resolveName}
           onClose={() => undefined}
           onSelect={(pid) => match.chooseNewBatter(pid)}
@@ -349,6 +426,20 @@ export default function MatchScreen() {
           subtitleFor={bowlerSubtitle}
           onClose={() => undefined}
           onSelect={(pid) => match.chooseBowler(pid)}
+        />
+      ) : null}
+
+      {addBatterOpen && current && !current.awaitingNewBatter ? (
+        <SelectPlayerSheet
+          visible
+          title="Add batter"
+          candidates={battingCandidates.filter((pid) => !unavailableBatters.includes(pid))}
+          resolveName={resolveName}
+          onClose={() => setAddBatterOpen(false)}
+          onSelect={(pid) => {
+            match.chooseNewBatter(pid);
+            setAddBatterOpen(false);
+          }}
         />
       ) : null}
 
@@ -382,6 +473,30 @@ export default function MatchScreen() {
       ) : null}
 
       <BadgeUnlock award={badgeAward} onDone={() => setBadgeAward(null)} />
+
+      <BottomSheet
+        visible={abandonVisible}
+        onClose={() => setAbandonVisible(false)}
+        title="Abandon live match">
+        <ThemedText type="small" themeColor="textSecondary" style={styles.sheetMessage}>
+          Scoring will stop and this match will move to Archive.
+        </ThemedText>
+        <TextInput
+          value={abandonReason}
+          onChangeText={setAbandonReason}
+          placeholder="Reason for abandoning the match"
+          placeholderTextColor={theme.textSecondary}
+          multiline
+          style={[styles.reasonInput, { backgroundColor: theme.backgroundSelected, color: theme.text }]}
+        />
+        <Pressable onPress={abandonMatch} disabled={actionBusy}>
+          <ThemedView lightColor={theme.danger} darkColor={theme.danger} style={styles.abandonButton}>
+            <ThemedText style={{ color: theme.onPrimary, fontWeight: '700' }}>
+              Abandon match
+            </ThemedText>
+          </ThemedView>
+        </Pressable>
+      </BottomSheet>
     </Screen>
   );
 
@@ -449,6 +564,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.two,
     paddingVertical: Spacing.three - 2,
+    borderRadius: Radius.medium,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.one + 2,
+    borderRadius: Radius.medium,
+  },
+  sheetMessage: {
+    marginBottom: Spacing.two,
+  },
+  reasonInput: {
+    minHeight: 88,
+    borderRadius: Radius.medium,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.two,
+    textAlignVertical: 'top',
+    marginBottom: Spacing.two,
+  },
+  abandonButton: {
+    alignItems: 'center',
+    paddingVertical: Spacing.two,
     borderRadius: Radius.medium,
   },
   undoRow: {

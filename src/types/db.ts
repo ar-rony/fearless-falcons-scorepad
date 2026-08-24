@@ -105,6 +105,7 @@ export interface DeliveryRow {
   wicket_type: WicketType | null;
   dismissed_player_id: string | null;
   fielder_id: string | null;
+  run_out_runs: number | null;
   created_at: string;
 }
 

@@ -33,7 +33,13 @@ export function AnimatedSplashOverlay() {
     },
   });
 
-  const image = <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />;
+  const image = (
+    <Image
+      contentFit="cover"
+      style={styles.splashImage}
+      source={require('@/assets/images/fearless-falcons-splash.png')}
+    />
+  );
 
   return animate ? (
     <Animated.View
@@ -131,16 +137,21 @@ const styles = StyleSheet.create({
     width: 76,
     height: 71,
   },
+  splashImage: {
+    ...StyleSheet.absoluteFill,
+    width: undefined,
+    height: undefined,
+  },
   background: {
     borderRadius: 40,
-    experimental_backgroundImage: `linear-gradient(180deg, #3C9FFE, #0274DF)`,
+    experimental_backgroundImage: `linear-gradient(180deg, #65D11B, #00563F)`,
     width: 128,
     height: 128,
     position: 'absolute',
   },
   splashOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#208AEF',
+    backgroundColor: '#00563F',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

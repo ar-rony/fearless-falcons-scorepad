@@ -1,14 +1,16 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/ui/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Screen } from '@/components/ui/screen';
 import { Radius, Spacing } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
 import { useThemeModeControl } from '@/hooks/use-theme-mode';
 import { usePendingOps } from '@/services/sync';
+import { supabase } from '../../../lib/supabase';
 
 const MODES = [
   { value: 'system', label: 'System' },
@@ -21,6 +23,7 @@ export default function SettingsScreen() {
   const theme = useTheme();
   const { mode, setMode } = useThemeModeControl();
   const pending = usePendingOps();
+  const { session } = useAuth();
 
   return (
     <Screen>
@@ -52,6 +55,16 @@ export default function SettingsScreen() {
           );
         })}
       </View>
+
+      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
+        ACCOUNT
+      </ThemedText>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <Row label="Signed in as" value={session?.user.email ?? 'Unknown account'} />
+        <Pressable onPress={() => void supabase.auth.signOut()}>
+          <ThemedText themeColor="primary" type="smallBold">Sign out</ThemedText>
+        </Pressable>
+      </ThemedView>
 
       <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
         DATA & SYNCHRONIZATION

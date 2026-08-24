@@ -1,26 +1,38 @@
-import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { strikeRate } from '@/engine/scoring';
+import { useTheme } from '@/hooks/use-theme';
 import type { InningsState } from '@/types/cricket';
 
 /** Striker + non-striker rows with live figures. */
 export function BattersStrip({
   innings,
   resolveName,
+  onSwapStrike,
+  onAddBatter,
 }: {
   innings: InningsState;
   resolveName: (id: string) => string;
+  onSwapStrike?: () => void;
+  onAddBatter?: () => void;
 }) {
   const striker = innings.strikerId ? innings.batters[innings.strikerId] : undefined;
   const nonStriker = innings.nonStrikerId ? innings.batters[innings.nonStrikerId] : undefined;
 
   return (
     <View style={styles.gap}>
-      <BatterRow batter={striker} onStrike resolveName={resolveName} placeholder={innings.awaitingNewBatter ? 'Select new batter…' : '—'} />
+      <BatterRow
+        batter={striker}
+        onStrike
+        resolveName={resolveName}
+        placeholder={innings.awaitingNewBatter ? 'Select new batter…' : '—'}
+        onSwapStrike={onSwapStrike}
+        onAddBatter={onAddBatter}
+      />
       <BatterRow batter={nonStriker} resolveName={resolveName} />
     </View>
   );
@@ -31,11 +43,15 @@ function BatterRow({
   onStrike = false,
   resolveName,
   placeholder,
+  onSwapStrike,
+  onAddBatter,
 }: {
   batter?: InningsState['batters'][string];
   onStrike?: boolean;
   resolveName: (id: string) => string;
   placeholder?: string;
+  onSwapStrike?: () => void;
+  onAddBatter?: () => void;
 }) {
   const theme = useTheme();
   if (!batter) {
@@ -66,6 +82,16 @@ function BatterRow({
         {batter.runs}
         <ThemedText themeColor="textSecondary"> ({batter.balls})</ThemedText>
       </ThemedText>
+      {onAddBatter ? (
+        <Pressable onPress={onAddBatter} hitSlop={8} accessibilityLabel="Add batter">
+          <Ionicons name="person-add-outline" size={18} color={theme.primary} />
+        </Pressable>
+      ) : null}
+      {onSwapStrike ? (
+        <Pressable onPress={onSwapStrike} hitSlop={8} accessibilityLabel="Swap strike">
+          <Ionicons name="swap-horizontal-outline" size={18} color={theme.accent} />
+        </Pressable>
+      ) : null}
     </ThemedView>
   );
 }
